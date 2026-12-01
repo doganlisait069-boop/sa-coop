@@ -90,6 +90,7 @@ struct Activity {
     // the copy pedalled at 1.0 whatever its owner did
     float speed = 1.0f;
     bool roll = false;  // a crouched roll: it holds the copy too (its own stick would step it forward)
+    bool script = false;  // [DrIVe] a script's TASK_PLAY_ANIM (not sent: it only lets an in-car one go out)
 };
 
 constexpr int TASK_SIMPLE_NAMED_ANIM = 401;         // what a script's TASK_PLAY_ANIM gives
@@ -145,6 +146,7 @@ bool CurrentActivity(CPed* ped, Activity& out) {
         if (best && anim::BlendAmount(a) <= anim::BlendAmount(best)) continue;
         best = a;
         out.roll = roll;
+        out.script = a == script;  // [DrIVe]
         out.block = (int16_t)block;
         out.key = anim::NameKey(anim::Hierarchy(a));
     }
@@ -395,7 +397,11 @@ private:
 
     void SendActivity(CPlayerPed* me) {
         Activity now;
-        bool on = !me->InVehicle() && CurrentActivity(me, now);
+        // [DrIVe] in a vehicle only a script's animation goes out (DrIVe mod: steering, gear change, horn,
+        // handbrake), and never as one that holds the copy: a held one throws the copy out of its seat
+        bool inCar = me->InVehicle();
+        bool on = CurrentActivity(me, now) && (!inCar || now.script);
+        if (on && inCar) now.held = false;
         // the same one again shows up as its time going back (a looped one going back is its next lap)
         bool same = on && now.block == m_sent.block && now.key == m_sent.key && now.held == m_sent.held;
         // a new pace goes out at most four times a second (the gym bike's changes with every tap)
@@ -452,11 +458,15 @@ private:
             if (w.seq == w.appliedSeq) continue;
             RemotePlayer* rp = Players::Instance().Get(id);
             // in a script person's place its animations are that one's (Players' FollowAvatar): its owner's wait
-            if (!rp || !rp->ped || rp->mode != RemotePlayer::Mode::OnFoot || !rp->ped->RwObject() || rp->avatar >= 0) continue;
+            if (!rp || !rp->ped || !rp->ped->RwObject() || rp->avatar >= 0) continue;
+            // [DrIVe] a seated copy plays its owner's in-car script animation (one that does not hold it), and lets it go
+            bool carAnim = rp->mode != RemotePlayer::Mode::OnFoot && rp->ped->InVehicle() &&
+                           (w.a.block >= 0 ? !w.a.held : w.applied != nullptr);
+            if (rp->mode != RemotePlayer::Mode::OnFoot && !carAnim) continue;
             void* clump = rp->ped->RwObject();
             void* h = nullptr;
             if (w.a.block >= 0 && !(h = anim::Find(w.a.block, w.a.key))) continue;  // its IFP is being loaded
-            if (rp->ped->InVehicle()) {
+            if (rp->ped->InVehicle() && !carAnim) {
                 // thrown off its bike or out of its car in its game: the fall plays at its place now, not after the wait
                 // for an exit animation (Players warps it out standing 4 s later)
                 if (!h || !w.a.held) continue;
@@ -494,7 +504,7 @@ private:
                 }
                 LOGI("Remote player %d activity animation %s/%08X (flags %04X%s)", id, (const char*)anim::Block(w.a.block), w.a.key,
                      w.a.flags, a ? "" : ", not blended");
-            } else if (w.applied && !w.overWalk) {
+            } else if (w.applied && !w.overWalk && !carAnim) {
                 // its stance back: the player's task starts its walk set again only when its move state changes, and a
                 // ped left with no animation crashes the game (see Peds.cpp). A crouched one keeps its crouch: the idle over
                 // it stood it up after a roll, and the crouch came back 0.4 s later (Players). Not after one laid over its
