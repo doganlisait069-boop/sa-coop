@@ -341,6 +341,7 @@ bool DriverDriveBy(CPed* ped) {  // the driver processed: ours, or the other pla
 // the copies were left to the type alone till 12.11 and walked and ran as CJ in any skin. CJ's model has the player's set
 // and keeps it. A set of ped.ifp alone: a skater's file comes and goes with its model.
 bool UsesModelWalk(CPed* ped) {
+    if (!Cfg().skinWalk) return false;  // [fork] skin_walk = 0: CJ's walk and run in every skin
     bool ours = ped == (CPed*)FindPlayerPed(0);
     const RemotePlayer* copy = ours ? nullptr : Players::Instance().FindByPed(ped);
     if (Field<int32_t>(ped, 0x598) != 1 && (!(ours || copy) || ped->ModelIndex() == 0)) return false;  // PLAYER2
