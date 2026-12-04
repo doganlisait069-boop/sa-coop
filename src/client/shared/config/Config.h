@@ -9,7 +9,7 @@ struct ClientConfig {
     std::string nickname = "Player";
     bool english = false;             // language = en: the interface in English instead of Russian
     std::string skin;                 // worn instead of CJ (features/skins): a model's number or an own skin's file, empty: CJ
-
+    bool skinWalk = true;             // [fork] skin_walk = 0: any skin walks and runs with CJ's set
     // [connect]
     bool autoConnect = false;  // the F9 menu by default; launchers and test setups switch it on
     std::string host = "127.0.0.1";
