@@ -40,6 +40,7 @@ bool ClientConfig::Load(const std::wstring& coopDirectory) {
     if (nickname.size() < 2) nickname = "Player";
     english = ToLower(ini.Get("player", "language", "ru")) == "en";  // configs made before the switch were Russian
     skin = ini.Get("player", "skin", skin);
+    skinWalk = ini.GetBool("player", "skin_walk", skinWalk);  // [fork]
 
     autoConnect = ini.GetBool("connect", "auto_connect", autoConnect);
     host = ini.Get("connect", "host", host);
