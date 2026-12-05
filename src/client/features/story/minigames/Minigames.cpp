@@ -30,7 +30,7 @@
 #include "shared/game/Script.h"
 #include "shared/lib/core/Core.h"
 #include "shared/lib/memory/Memory.h"
-
+#include "shared/config/Config.h"
 namespace coop::minigames {
 
 namespace {
@@ -536,6 +536,7 @@ void HandleBeat(uint8_t from, Reader& r) {
         uint8_t kind = r.U8();
         Vec3 at = r.Vec();
         float heading = r.F32();
+        if (!Cfg().lowriderPartner) return;  // [fork] lowrider_partner = 0: no loaner car, girl or beat track here
         if (r.Ok() && kind == KIND_LOWRIDER && track >= 0 && track < 14 && std::isfinite(heading) && !g_part.kind)
             StartLowrider(track, {at.x, at.y, at.z}, heading);
     } else if (op == BEAT_PLAY) {
